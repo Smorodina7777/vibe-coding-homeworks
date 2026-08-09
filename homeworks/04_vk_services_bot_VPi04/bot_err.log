@@ -1,0 +1,6 @@
+[33mWARNING [0m [1m[33m|[0m[0m 2026-08-09 20:27:13,142 [1m[33m|[0m[0m typing_extensions:wrapper:3139[1m[33m > [0m[0m[33mFutureWarning: Deprecated. Use run() instead[0m
+2026-08-09 20:27:13,142 | WARNING | FutureWarning: Deprecated. Use run() instead
+[1m[32mINFO    [0m [1m[1m[32m|[0m[0m 2026-08-09 20:27:13,149 [1m[1m[32m|[0m[0m vkbottle.framework.base:run:42[1m[1m[32m > [0m[0m[1m[32mLoop will be run forever[0m
+2026-08-09 20:27:13,149 | INFO | Loop will be run forever
+[1m[32mINFO    [0m [1m[1m[32m|[0m[0m 2026-08-09 20:27:13,157 [1m[1m[32m|[0m[0m vkbottle.framework.base:run_polling:29[1m[1m[32m > [0m[0m[1m[32mStarting BotPolling for <API token_generator=<<class 'vkbottle.api.token_generator.single.SingleTokenGenerator'>>...>[0m
+2026-08-09 20:27:13,157 | INFO | Starting BotPolling for <API token_generator=<<class 'vkbottle.api.token_generator.single.SingleTokenGenerator'>>...>
