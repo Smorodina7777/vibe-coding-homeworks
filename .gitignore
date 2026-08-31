@@ -1,6 +1,7 @@
 # Секреты
 .env
 **/.env
+**/tasks.db
 
 # Python
 __pycache__/
@@ -15,4 +16,3 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
-
