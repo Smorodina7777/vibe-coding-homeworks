@@ -1,0 +1,28 @@
+name: VPe03 calculator release check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'homeworks/42_coolify_deploy_VPe03_345069172/**'
+      - '.github/workflows/vpe03-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify the calculator
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -t vpe03-ci homeworks/42_coolify_deploy_VPe03_345069172
+          docker run -d --rm --name vpe03-ci --read-only --tmpfs /tmp -p 127.0.0.1:15003:5000 -e APP_REVISION="$GITHUB_SHA" vpe03-ci
+          trap 'docker stop vpe03-ci >/dev/null' EXIT
+          curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 1 http://127.0.0.1:15003/health | jq -e --arg sha "$GITHUB_SHA" '.status == "ok" and .revision == $sha'
+          curl --fail --silent --show-error http://127.0.0.1:15003/calc/7/5 | jq -e '.sum == 12'
