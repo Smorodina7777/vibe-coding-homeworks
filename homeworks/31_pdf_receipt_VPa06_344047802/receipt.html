@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    @page { size: A5 portrait; margin: 17mm; }
+    body { font-family: Helvetica, sans-serif; font-size: 11pt; color: #243447; }
+    h1 { font-size: 25pt; color: #143553; margin: 0; }
+    .eyebrow { color: #38766f; font-size: 10pt; }
+    .subtitle { color: #465d71; margin-bottom: 18pt; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #143553; color: white; text-align: left; }
+    th, td { padding: 7pt 5pt 4pt; }
+    td { border-bottom: 1px solid #dbe4eb; }
+    .number { text-align: right; }
+    .total { text-align: right; font-size: 16pt; color: #143553; margin-top: 16pt; }
+    .note { color: #465d71; font-size: 9pt; margin-top: 17pt; }
+  </style>
+</head>
+<body>
+  <p class="eyebrow">NORTH DESK / OFFICE SUPPLIES</p>
+  <h1>Sample receipt</h1>
+  <p class="subtitle">Order DEMO-001 | Currency: EUR</p>
+  <table repeat="1">
+    <thead><tr><th width="44%">Item</th><th class="number" width="20%">Price</th><th class="number" width="12%">Qty</th><th class="number" width="24%">Amount</th></tr></thead>
+    <tbody>
+    {% for item in items %}
+      {% set product, price, qty = item.product, item.price, item.qty %}
+      <tr><td>{{ product }}</td><td class="number">{{ price | money }}</td><td class="number">{{ qty }}</td><td class="number">{{ item.subtotal | money }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="total"><strong>Total: EUR {{ total | money }}</strong></p>
+  <p class="note">Demo only. This document is not proof of payment.</p>
+</body>
+</html>
