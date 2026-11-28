@@ -13,7 +13,7 @@ flock -n 9 || exit 0
 sha=$(curl --fail --silent --show-error --max-time 15 "$api" | python3 -c 'import json,re,sys; runs=json.load(sys.stdin)["workflow_runs"]; sha=runs[0]["head_sha"] if runs and runs[0]["conclusion"]=="success" and runs[0]["head_branch"]=="main" else ""; sys.exit("No verified GitHub Actions commit") if not re.fullmatch(r"[a-f0-9]{40}",sha) else print(sha)')
 image="vpe03-calculator:$sha"
 active=$(docker inspect --format '{{.Config.Image}}' "$service" 2>/dev/null || true)
-if [ "$active" = "$image" ] && curl --fail --silent --max-time 3 "http://127.0.0.1:$port/health" >/dev/null; then exit 0; fi
+if [ "$active" = "$image" ] && curl --noproxy '*' --fail --silent --max-time 3 "http://127.0.0.1:$port/health" >/dev/null; then exit 0; fi
 
 if [ ! -d source.git ]; then git init --bare source.git >/dev/null; fi
 git --git-dir=source.git fetch --no-tags "https://github.com/$repo.git" refs/heads/main
@@ -39,10 +39,11 @@ elif ss -H -ltn "sport = :$port" | grep -q .; then
   echo 'The demo port is already in use'; exit 1
 fi
 
-if run "$image" && curl --fail --silent --show-error --max-time 18 --retry 6 --retry-all-errors --retry-delay 1 \
+if run "$image" && curl --noproxy '*' --fail --silent --show-error --max-time 18 --retry 6 --retry-all-errors --retry-delay 1 \
   "http://127.0.0.1:$port/health" | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("revision")==sys.argv[1] and d.get("status")=="ok" else 1)' "$sha"; then
   printf 'Deployed %s\n' "$sha"
 else
+  docker logs --tail 12 "$service" >&2 || true
   docker rm -f "$service" >/dev/null 2>&1 || true
   if [ -n "$active" ]; then run "$active"; fi
   echo 'Health check failed; previous revision restored when available' >&2
