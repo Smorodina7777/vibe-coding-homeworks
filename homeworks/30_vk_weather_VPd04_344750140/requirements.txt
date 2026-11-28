@@ -1,0 +1,2 @@
+python-dotenv>=1,<2
+vkbottle>=4.6,<5
