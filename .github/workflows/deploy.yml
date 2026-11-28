@@ -1,0 +1,44 @@
+name: Build and publish Docker image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'homeworks/28_ci_ghcr_VPe04_345069174/**'
+      - '.github/workflows/deploy.yml'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set image name
+        id: image
+        shell: bash
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}-vpe04" >> "$GITHUB_OUTPUT"
+      - name: Build Docker image
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: docker build -t "$IMAGE:$GITHUB_SHA" homeworks/28_ci_ghcr_VPe04_345069174
+      - name: Smoke test
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: |
+          docker run -d --name smoke -p 127.0.0.1:8080:8080 "$IMAGE:$GITHUB_SHA"
+          trap 'docker rm -f smoke' EXIT
+          curl --fail --silent --show-error --retry 8 --retry-connrefused http://127.0.0.1:8080/health
+      - name: Log in to GitHub Container Registry
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish commit and latest tags
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: |
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
