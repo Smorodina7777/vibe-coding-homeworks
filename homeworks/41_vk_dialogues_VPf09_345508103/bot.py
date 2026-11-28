@@ -1,4 +1,5 @@
 import asyncio
+import hmac
 import logging
 import os
 from pathlib import Path
@@ -32,8 +33,10 @@ def main():
     key = os.getenv("PROXYAPI_KEY", "").strip()
     model = os.getenv("AI_MODEL", "openai/gpt-4o-mini")
     allow = {int(x.strip()) for x in os.getenv("VK_TEST_USERS", "").split(",") if x.strip()}
-    if not token or not key or not allow:
+    activation_code = os.getenv('VK_TEST_CODE', '').strip()
+    if not token or not key or (not allow and len(activation_code) < 16):
         raise SystemExit("Укажи VK_TOKEN, PROXYAPI_KEY и VK_TEST_USERS в локальном .env.")
+    paid_remaining = 1 if activation_code else None
     bot, store, locks = Bot(token=token), Dialogues(), {}
     kb = Keyboard(one_time=False)
     for mode in MODES:
@@ -43,10 +46,18 @@ def main():
 
     @bot.on.message()
     async def handle(message: Message):
+        nonlocal activation_code, paid_remaining
         user = message.from_id
-        if message.peer_id != user or user not in allow:
+        if user <= 0 or message.peer_id != user:
             return
         text = (message.text or "").strip()
+        if user not in allow:
+            if not activation_code or not hmac.compare_digest(text.encode(), activation_code.encode()):
+                return
+            activation_code = ''
+            allow.add(user)
+            await message.answer(MENU, keyboard=keyboard)
+            return
         async with locks.setdefault(user, asyncio.Lock()):
             if text.casefold() in {"начать", "меню", "главное меню", "/start"}:
                 answer = MENU
@@ -61,6 +72,11 @@ def main():
                 answer = "Сократи сообщение до 1000 символов."
             elif text and (current := store.active(user)):
                 dialog, mode = current
+                if paid_remaining == 0:
+                    await message.answer('Один учебный запрос уже выполнен. Открой «Мои диалоги».', keyboard=keyboard)
+                    return
+                if paid_remaining is not None:
+                    paid_remaining -= 1
                 try:
                     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=35)) as session:
                         answer = await ask(session, key, model, mode, store.history(user, dialog), text)
